@@ -1,0 +1,57 @@
+version: "3.8"
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    restart: always
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: product-service 
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - backend
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq-service
+    ports:
+      - "5672:5672"     # Kết nối từ service
+      - "15672:15672"   # Giao diện web
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+    networks:
+      - backend
+
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: redis-compose 
+    restart: always
+    ports:
+      - "6379:6379"
+    command: redis-server --requirepass secret_redis
+    networks:
+      - backend
+
+  product-service:
+    build: ./product-service
+    container_name: product-service
+    ports:
+      - "3002:3002"
+    env_file:
+      - ./product-service/.env.docker
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - backend
+
+volumes:
+  mysql_data:
+
+networks:
+  backend:
